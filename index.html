@@ -649,18 +649,28 @@
         function handlePrint() {
             const ua = navigator.userAgent || '';
             if (/kakaotalk/i.test(ua)) {
-                alert('카카오톡에서는 인쇄가 어려워요.
-다른 브라우저나 PC에서 열어 주세요.');
+                alert('카카오톡에서는 인쇄가 어려워요.\n다른 브라우저나 PC에서 열어 주세요.');
                 return;
             }
             if (isInAppBrowser()) {
-                alert('이 앱에서는 인쇄가 어려워요.
-다른 브라우저나 PC에서 열어 주세요.');
+                alert('이 앱에서는 인쇄가 어려워요.\n다른 브라우저나 PC에서 열어 주세요.');
                 return;
             }
             window.print();
-        })();
+        }
 
+
+        // VIEW COUNTER
+        (function initViewCount() {
+            const TM_GUIDEBOOK_SLUG = '270317_Hanoi';
+            const key = 'tm_hit_' + TM_GUIDEBOOK_SLUG;
+            const nodes = document.querySelectorAll('.tm-view-count-val');
+            const paint = n => { const t = Number(n).toLocaleString('ko-KR'); nodes.forEach(el => { el.innerHTML = t; }); };
+            const fallback = () => fetch('https://tally.yuki.sh/hits/tourmaker/' + TM_GUIDEBOOK_SLUG + '.json').then(r => r.json()).then(d => paint(d.hits || d.count || d.value || 0)).catch(() => {});
+            const seen = sessionStorage.getItem(key);
+            fetch('https://abacus.jasoncameron.dev/' + (seen ? 'get' : 'hit') + '/tourmaker.kr/' + TM_GUIDEBOOK_SLUG)
+                .then(r => r.json()).then(d => { sessionStorage.setItem(key, '1'); const n = d.value ?? d.count ?? d.hits; if (n == null) throw new Error(); paint(n); }).catch(fallback);
+        })();
         // CHECKLIST
         const CHECK_KEY = 'tm_han_270317_check';
         const CHECK_ITEMS = ['여권 (잔여 유효기간 6개월 이상)','베트남 무비자 입국 확인 (한국 여권 · 최대 90일)','여행자보험 · 해외 결제 카드 · 소액 현지 통화(동)','3월 봄 겉옷 · 편한 신발 · 우산 (안개비 대비)','상비약 · 개인 세면도구','충전기 · 보조배터리 (기내 반입용)','콘센트 어댑터 (220V · A/C타입)','그랩(Grab) 앱 미리 설치'];
