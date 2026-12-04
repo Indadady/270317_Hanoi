@@ -35,6 +35,9 @@
         body.tm-secure-select { -webkit-user-select:none; user-select:none; }
         body.tm-secure-select input, body.tm-secure-select textarea, body.tm-secure-select [contenteditable="true"] { -webkit-user-select:text; user-select:text; }
         .shake { animation:shake .4s ease-in-out; } @keyframes shake { 0%,100%{transform:translateX(0)} 25%,75%{transform:translateX(-4px)} 50%{transform:translateX(4px)} }
+        .live-dot { width:7px; height:7px; border-radius:50%; background:#4ade80; box-shadow:0 0 0 0 rgba(74,222,128,.7); animation:livePulse 1.6s ease-out infinite; }
+        .live-dot.is-off { background:#94a3b8; box-shadow:none; animation:none; }
+        @keyframes livePulse { 0%{box-shadow:0 0 0 0 rgba(74,222,128,.55)} 70%{box-shadow:0 0 0 8px rgba(74,222,128,0)} 100%{box-shadow:0 0 0 0 rgba(74,222,128,0)} }
         body { font-family: 'Noto Sans KR', sans-serif; background: #f3f7fc; color: #1a1a1a; word-break: keep-all; }
         .brand-en { font-family: 'Montserrat', 'Noto Sans KR', sans-serif; letter-spacing: 0.08em; }
         .spero-strip { background: linear-gradient(90deg, #0A4585 0%, #1058A8 55%, #2F7BC4 100%); }
@@ -510,16 +513,23 @@
         <!-- SMART INFO -->
         <section id="smart-info" class="py-16 bg-slate-50 border-t border-slate-200">
             <div class="container mx-auto px-4 max-w-6xl">
-                <div class="text-center mb-10"><span class="brand-en text-tm font-extrabold tracking-[0.16em] text-[11px]">SMART TRAVEL</span><h2 class="text-3xl font-bold text-slate-800 mt-2">실시간 날씨 · 베트남어 회화</h2><p class="text-sm text-slate-500 mt-2">하노이 기준 날씨와 옷차림, 현장에서 바로 보여주는 베트남어 문장</p></div>
+                <div class="text-center mb-10"><span class="brand-en text-tm font-extrabold tracking-[0.16em] text-[11px]">SMART TRAVEL</span><h2 class="text-3xl font-bold text-slate-800 mt-2">실시간 날씨 · 베트남어 회화</h2><p class="text-sm text-slate-500 mt-2">하노이 현지 기온을 열 때마다 불러와, 옷차림 팁과 함께 보여 줍니다</p></div>
                 <div class="grid md:grid-cols-2 gap-6 mb-6">
                     <div class="bg-gradient-to-br from-tm to-tm-dark rounded-2xl p-6 text-white shadow-md relative overflow-hidden flex flex-col justify-between min-h-[320px]">
                         <div class="absolute -right-6 -top-6 text-white/10 text-9xl"><i class="fa-solid fa-cloud-sun"></i></div>
                         <div class="relative z-10">
-                            <h3 class="font-bold text-sm text-blue-100 mb-4"><i class="fa-solid fa-location-dot mr-2"></i>하노이 실시간 날씨</h3>
-                            <div class="flex justify-between items-end mb-5"><div><span id="weather-temp" class="text-5xl font-black tracking-tighter">--°</span><p id="weather-desc" class="text-sm font-medium mt-1 text-blue-100">연동 중...</p></div><div id="weather-icon" class="text-6xl"><i class="fa-solid fa-spinner fa-spin"></i></div></div>
+                            <div class="flex items-center justify-between gap-3 mb-4">
+                                <h3 class="font-bold text-sm text-blue-100"><i class="fa-solid fa-location-dot mr-2"></i>하노이 실시간 날씨</h3>
+                                <span id="weather-live-badge" class="inline-flex items-center gap-1.5 shrink-0 rounded-full bg-white/15 border border-white/25 px-2.5 py-1 text-[10px] font-extrabold tracking-wide text-emerald-100">
+                                    <span class="live-dot is-off" aria-hidden="true"></span>
+                                    <span id="weather-live-label">연동 중</span>
+                                </span>
+                            </div>
+                            <div class="flex justify-between items-end mb-2"><div><span id="weather-temp" class="text-5xl font-black tracking-tighter">--°</span><p id="weather-desc" class="text-sm font-medium mt-1 text-blue-100">하노이 기온을 불러오는 중...</p></div><div id="weather-icon" class="text-6xl"><i class="fa-solid fa-spinner fa-spin"></i></div></div>
+                            <p id="weather-live-meta" class="text-[10px] text-blue-100/80 font-medium mb-4">Open-Meteo · 페이지 열 때 자동 갱신</p>
                             <div class="bg-white/20 rounded-xl p-3.5 text-xs leading-relaxed border border-white/20"><p class="font-bold text-blue-50 mb-1"><i class="fa-solid fa-shirt mr-1"></i>오늘 옷차림 팁</p><span id="clothing-desc">3월 하노이는 봄 안개비 계절입니다. 얇은 겉옷과 우산을 준비하세요.</span></div>
                         </div>
-                        <div class="relative z-10 mt-5"><p class="text-[10px] font-bold text-blue-100 mb-2">5일 예보</p><div id="weekly-forecast" class="flex overflow-x-auto no-scrollbar gap-2 pb-1 border-t border-white/10 pt-3"><p class="text-xs text-white/50">불러오는 중...</p></div></div>
+                        <div class="relative z-10 mt-5"><p class="text-[10px] font-bold text-blue-100 mb-2">5일 예보 · 실시간 연동</p><div id="weekly-forecast" class="flex overflow-x-auto no-scrollbar gap-2 pb-1 border-t border-white/10 pt-3"><p class="text-xs text-white/50">불러오는 중...</p></div></div>
                     </div>
                     <div class="bg-tm rounded-2xl p-7 text-white shadow-md flex flex-col justify-center">
                         <div class="text-4xl mb-4">🇻🇳</div>
@@ -788,6 +798,19 @@
         async function initLiveWidgets() {
             const wEl = document.getElementById('weekly-forecast');
             const iconEl = document.getElementById('weather-icon');
+            const liveDot = document.querySelector('#weather-live-badge .live-dot');
+            const liveLabel = document.getElementById('weather-live-label');
+            const liveMeta = document.getElementById('weather-live-meta');
+            function setLiveState(ok) {
+                if (liveDot) liveDot.classList.toggle('is-off', !ok);
+                if (liveLabel) liveLabel.textContent = ok ? 'LIVE' : '오프라인';
+                if (liveMeta && ok) {
+                    const now = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
+                    liveMeta.textContent = 'Open-Meteo 실시간 연동 · ' + now + ' 갱신 · 하노이';
+                } else if (liveMeta) {
+                    liveMeta.textContent = '일시적으로 날씨 서버에 연결되지 않았습니다';
+                }
+            }
             function getW(c) { if (c===0) return {i:'fa-sun',col:'text-yellow-300',d:'맑음'}; if (c<=3) return {i:'fa-cloud-sun',col:'text-amber-200',d:'구름 조금'}; if (c>=45&&c<=48) return {i:'fa-smog',col:'text-slate-200',d:'안개'}; if (c>=51&&c<=67) return {i:'fa-cloud-rain',col:'text-blue-200',d:'비'}; if (c>=71&&c<=77) return {i:'fa-snowflake',col:'text-sky-100',d:'눈'}; if (c>=80) return {i:'fa-cloud-showers-heavy',col:'text-blue-300',d:'소나기'}; return {i:'fa-cloud',col:'text-slate-200',d:'흐림'}; }
             function clothingTip(temp, code) {
                 const rainy = (code>=51&&code<=67)||code>=80;
@@ -808,7 +831,12 @@
                 document.getElementById('clothing-desc').textContent = clothingTip(temp, code);
                 const days = ['일','월','화','수','목','금','토'];
                 wEl.innerHTML = data.daily.time.slice(0,5).map((t,i) => { const d = new Date(t+'T12:00:00'); const info = getW(data.daily.weathercode[i]); const label = i===0?'오늘':((d.getMonth()+1)+'/'+d.getDate()+'('+days[d.getDay()]+')'); return '<div class="flex flex-col items-center bg-white/10 px-2.5 py-2 rounded-xl min-w-[64px] border border-white/20 shrink-0"><span class="text-[10px] font-bold text-blue-100 mb-1">'+label+'</span><i class="fa-solid '+info.i+' '+info.col+' mb-1"></i><div class="font-bold text-[10px]"><span class="text-blue-100">'+Math.round(data.daily.temperature_2m_min[i])+'°</span><span class="text-white/40 mx-0.5">/</span><span class="text-rose-200">'+Math.round(data.daily.temperature_2m_max[i])+'°</span></div></div>'; }).join('');
-            } catch(e) { document.getElementById('weather-desc').textContent = '날씨를 불러오지 못했습니다.'; if(wEl) wEl.innerHTML = '<p class="text-xs text-rose-200 p-2">예보를 불러오지 못했습니다.</p>'; }
+                setLiveState(true);
+            } catch(e) {
+                document.getElementById('weather-desc').textContent = '날씨를 불러오지 못했습니다.';
+                if(wEl) wEl.innerHTML = '<p class="text-xs text-rose-200 p-2">예보를 불러오지 못했습니다.</p>';
+                setLiveState(false);
+            }
         }
         initLiveWidgets();
         initEventDayUI();
